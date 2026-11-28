@@ -1,0 +1,28 @@
+{
+  "name": "pandaver.ccdesk-push",
+  "displayName": "CC Desk 推送",
+  "version": "1.0.0",
+  "description": "经 WxPusher 推送到手机，App 不在后台也能收到；点通知直接在 CC Desk 安卓应用里打开那个会话。",
+  "author": { "name": "Pandaver", "url": "https://github.com/Pandaver" },
+  "repository": "https://github.com/Pandaver/ccdt-android",
+  "userConfig": {
+    "app_token": { "type": "string", "title": "appToken", "description": "在 WxPusher 后台建的应用的 appToken，以 AT_ 开头；通知里显示这个应用的名字。", "sensitive": true },
+    "uid": { "type": "string", "title": "UID", "description": "订阅了这个应用的你的 UID，以 UID_ 开头；几个用逗号隔开。" },
+    "spt": { "type": "string", "title": "SPT", "description": "不建应用时，用 WxPusher App 里极简推送的 SPT，以 SPT_ 开头；填了 appToken 时不用。", "sensitive": true },
+    "scheme": { "type": "string", "title": "应用的 scheme", "description": "打包 CC Desk 安卓应用时填的 scheme，点通知打开 scheme://open。", "default": "ccdesk" },
+
+    "push_approval": { "type": "boolean", "title": "推送等待审批", "description": "有操作或计划需要你批准。", "default": true },
+    "push_question": { "type": "boolean", "title": "推送等待回答", "description": "有问题需要你回答才能继续。", "default": true },
+    "push_done": { "type": "boolean", "title": "推送任务完成", "description": "一轮全部做完，包括它的后台任务。", "default": true },
+    "push_failed": { "type": "boolean", "title": "推送任务失败", "description": "一轮因错误结束。", "default": true },
+    "push_background": { "type": "boolean", "title": "推送只剩后台任务", "description": "已回答完，后台任务还在跑，之后可能自己接着做。", "default": false },
+    "push_cancelled": { "type": "boolean", "title": "推送任务已停止", "description": "你主动停止，或电脑离线太久而停止。", "default": false },
+    "push_terminal": { "type": "boolean", "title": "推送终端等待确认", "description": "在 ccdt 终端里等你确认。", "default": false },
+    "push_online": { "type": "boolean", "title": "推送电脑上线", "description": "一台电脑连上服务端。", "default": false },
+    "push_offline": { "type": "boolean", "title": "推送电脑下线", "description": "一台电脑的最后一条连接离开。", "default": false },
+
+    "title": { "type": "string", "title": "标题", "description": "通知上显示的一行，可用 {变量}，见仓库的说明。", "default": "{event}：{session}" },
+    "body": { "type": "string", "title": "正文", "description": "在 WxPusher App 里点开看到的，可用 {变量}，\\n 换行；一行里的变量都没有值时，这一行不发。留空用内置的。" },
+    "time_zone": { "type": "string", "title": "时区", "description": "{time} 等时间按它显示，如 Asia/Shanghai。", "default": "Asia/Shanghai" }
+  }
+}

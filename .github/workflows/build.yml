@@ -1,0 +1,105 @@
+name: Build APK
+
+# Builds the app for one CC Desk Tunnel web entry. Run it from Actions → Build APK → Run workflow.
+# In a public repository what is typed here and the APK it makes can be seen by others: keep the address in the
+# SITE_URL secret instead, and the APK is kept for a day only. See README.
+on:
+  workflow_dispatch:
+    inputs:
+      site_url:
+        description: 'Web address of the service, e.g. https://example.com/ (empty: the SITE_URL secret)'
+        required: false
+      app_name:
+        description: 'Name under the icon'
+        default: 'CC Desk'
+      app_id:
+        description: 'Package name, e.g. com.example.ccdesk (empty: the APP_ID secret, else io.github.pandaver.ccdt)'
+        required: false
+      scheme:
+        description: 'Link scheme: <scheme>://open opens the app'
+        default: 'ccdesk'
+      version_name:
+        description: 'Version name'
+        default: '1.0'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - name: What to build
+        id: given
+        env:
+          INPUT_SITE: ${{ inputs.site_url }}
+          SECRET_SITE: ${{ secrets.SITE_URL }}
+          INPUT_ID: ${{ inputs.app_id }}
+          SECRET_ID: ${{ secrets.APP_ID }}
+        run: |
+          site="${INPUT_SITE:-$SECRET_SITE}"
+          id="${INPUT_ID:-${SECRET_ID:-io.github.pandaver.ccdt}}"
+          if [ -z "$site" ]; then echo "::error::Give the web address: the site_url input or the SITE_URL secret"; exit 1; fi
+          case "$site" in https://*) ;; *) echo "::error::The web address must begin with https://"; exit 1;; esac
+          case "$site" in */) ;; *) site="$site/";; esac
+          if ! printf '%s' "$id" | grep -qE '^[a-zA-Z][a-zA-Z0-9_]*(\.[a-zA-Z][a-zA-Z0-9_]*)+$'; then
+            echo "::error::The package name is not valid: like com.example.ccdesk"; exit 1
+          fi
+          { echo "site=$site"; echo "id=$id"; } >> "$GITHUB_OUTPUT"
+
+      - name: Signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            printf '%s' "$KEYSTORE_BASE64" | base64 -d > release.keystore
+          else
+            # The app is a shell whose pages come from the service, so a key made for this build will do: a later build
+            # is installed after uninstalling this one. A KEYSTORE_BASE64 secret keeps one key, to install over it.
+            echo "No KEYSTORE_BASE64 secret: signing with a key made for this build."
+            pass="$(openssl rand -hex 16)"
+            echo "::add-mask::$pass"
+            echo "KEYSTORE_PASSWORD=$pass" >> "$GITHUB_ENV"
+            keytool -genkeypair -keystore release.keystore -alias ccdesk -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass "$pass" -keypass "$pass" -dname "CN=CC Desk" >/dev/null
+          fi
+
+      - name: Icon from the site
+        run: scripts/icon.sh "${{ steps.given.outputs.site }}"
+
+      - name: SDK platform
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" >/dev/null
+
+      - name: Build
+        env:
+          KEYSTORE_PASSWORD: ${{ env.KEYSTORE_PASSWORD || secrets.KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          SITE: ${{ steps.given.outputs.site }}
+          APP_ID: ${{ steps.given.outputs.id }}
+          APP_NAME: ${{ inputs.app_name }}
+          LINK_SCHEME: ${{ inputs.scheme }}
+          VERSION_NAME: ${{ inputs.version_name }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS || 'ccdesk' }}
+        # The version code grows with every run, so that each APK installs over the one before.
+        run: |
+          ./gradlew --no-daemon assembleRelease \
+            -PsiteUrl="$SITE" -PappId="$APP_ID" -PappName="$APP_NAME" -Pscheme="$LINK_SCHEME" \
+            -PversionName="$VERSION_NAME" -PversionCode=$((100 + GITHUB_RUN_NUMBER)) -PkeyAlias="$KEY_ALIAS"
+          mv app/build/outputs/apk/release/app-release.apk "ccdesk-$VERSION_NAME-$GITHUB_RUN_NUMBER.apk"
+          rm -f release.keystore
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: ccdesk-*.apk
+          retention-days: 1

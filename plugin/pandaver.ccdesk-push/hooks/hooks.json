@@ -1,0 +1,11 @@
+{
+  "hooks": {
+    "ApprovalRequested": [{ "hooks": [{ "type": "command", "command": "node", "args": ["push.mjs"], "timeout": 30 }] }],
+    "QuestionAsked": [{ "hooks": [{ "type": "command", "command": "node", "args": ["push.mjs"], "timeout": 30 }] }],
+    "TerminalWaiting": [{ "hooks": [{ "type": "command", "command": "node", "args": ["push.mjs"], "timeout": 30 }] }],
+    "BackgroundOnly": [{ "hooks": [{ "type": "command", "command": "node", "args": ["push.mjs"], "timeout": 30 }] }],
+    "RunEnded": [{ "hooks": [{ "type": "command", "command": "node", "args": ["push.mjs"], "timeout": 30 }] }],
+    "DeviceOnline": [{ "hooks": [{ "type": "command", "command": "node", "args": ["push.mjs"], "timeout": 30 }] }],
+    "DeviceOffline": [{ "hooks": [{ "type": "command", "command": "node", "args": ["push.mjs"], "timeout": 30 }] }]
+  }
+}

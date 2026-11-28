@@ -1,0 +1,49 @@
+plugins { id 'com.android.application' }
+
+// What the app is made for, given when it is built (see README and .github/workflows/build.yml):
+//   -PsiteUrl=https://example.com/      the web entry of the service, https, ending in /
+//   -PappId=io.github.pandaver.ccdt     the package; an app of another package is another app
+//   -PappName='CC Desk'                 the name under the icon
+//   -Pscheme=ccdesk                     what <scheme>://open opens
+//   -PversionCode=1 -PversionName=1.0
+def given = { String name, String fallback -> (project.findProperty(name) ?: fallback).toString().trim() }
+def siteUrl = given('siteUrl', '')
+if (!siteUrl) throw new GradleException('siteUrl is required, e.g. -PsiteUrl=https://example.com/')
+if (!siteUrl.endsWith('/')) siteUrl += '/'
+def site = new URI(siteUrl)
+if (!(site.scheme in ['https', 'http']) || !site.host) throw new GradleException("siteUrl is not a web address: $siteUrl")
+def scheme = given('scheme', 'ccdesk').toLowerCase()
+if (!(scheme ==~ /[a-z][a-z0-9+.-]*/) || scheme in ['http', 'https']) throw new GradleException("scheme is not usable: $scheme")
+
+android {
+    namespace 'io.github.pandaver.ccdt'
+    compileSdk 36
+    buildFeatures { buildConfig true }
+    defaultConfig {
+        applicationId given('appId', 'io.github.pandaver.ccdt')
+        minSdk 24
+        // 34 keeps the classic window: the system bars and the keyboard resize the page by themselves.
+        targetSdk 34
+        versionCode given('versionCode', '1').toInteger()
+        versionName given('versionName', '1.0')
+        buildConfigField 'String', 'SITE_URL', "\"$siteUrl\""
+        buildConfigField 'String', 'SCHEME', "\"$scheme\""
+        resValue 'string', 'app_name', given('appName', 'CC Desk')
+        manifestPlaceholders = [
+            siteScheme: site.scheme,
+            siteHost: site.host,
+            sitePath: site.path ?: '/',
+            linkScheme: scheme,
+        ]
+    }
+    signingConfigs {
+        release {
+            storeFile file(given('keystore', "${rootDir}/release.keystore"))
+            storePassword System.getenv('KEYSTORE_PASSWORD')
+            keyAlias given('keyAlias', 'ccdesk')
+            keyPassword System.getenv('KEY_PASSWORD') ?: System.getenv('KEYSTORE_PASSWORD')
+        }
+    }
+    buildTypes { release { minifyEnabled false; signingConfig signingConfigs.release } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
