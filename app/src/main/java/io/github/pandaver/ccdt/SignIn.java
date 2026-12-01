@@ -83,7 +83,9 @@ final class SignIn {
                     if ("Set-Cookie".equalsIgnoreCase(header.getKey()))
                         for (String cookie : header.getValue()) cookies.setCookie(home, cookie);
                 cookies.flush();
-                return Result.SIGNED_IN;
+                // A service that is starting or failing may take the login and still not know it on the next request;
+                // showing the page anew then would only find it signed out again.
+                return state().optBoolean("authenticated") ? Result.SIGNED_IN : Result.FAILED;
             } finally {
                 connection.disconnect();
             }

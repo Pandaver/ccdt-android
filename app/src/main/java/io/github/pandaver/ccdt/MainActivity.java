@@ -91,7 +91,7 @@ public class MainActivity extends Activity {
     private ValueCallback<Uri[]> choosing;
     private Vault vault;
     private SignIn signIn;
-    private long tried;
+    private long tried, wait = 30_000;
     // The session a link asked for, opened once the page is running.
     private volatile String session;
 
@@ -239,19 +239,25 @@ public class MainActivity extends Activity {
     }
 
     // When the service has let the login run out, sign in again with the kept credential and show the page anew.
-    // At most once in half a minute, so that a refusal or an unreachable service is not asked again and again.
+    // Each try that does not end signed in, as when the service is down or failing, doubles the wait before the next,
+    // up to ten minutes; a sign-in is also followed by ten minutes without another, so that a service which keeps
+    // losing logins does not have the page shown anew again and again.
     private void keepSignedIn() {
-        if (!vault.has() || System.currentTimeMillis() - tried < 30_000) return;
+        if (!vault.has() || System.currentTimeMillis() - tried < wait) return;
         tried = System.currentTimeMillis();
         new Thread(() -> {
             String credential = vault.get();
             if (credential == null) return;
             SignIn.Result result = signIn.run(credential);
-            if (result == SignIn.Result.SIGNED_IN) runOnUiThread(() -> web.reload());
-            if (result == SignIn.Result.REFUSED) {
-                vault.clear();
-                runOnUiThread(() -> Toast.makeText(this, "服务凭据已更换，请重新登录", Toast.LENGTH_LONG).show());
-            }
+            runOnUiThread(() -> {
+                wait = result == SignIn.Result.ALREADY ? 30_000
+                        : result == SignIn.Result.SIGNED_IN ? 600_000 : Math.min(wait * 2, 600_000);
+                if (result == SignIn.Result.SIGNED_IN) web.reload();
+                if (result == SignIn.Result.REFUSED) {
+                    vault.clear();
+                    Toast.makeText(this, "服务凭据已更换，请重新登录", Toast.LENGTH_LONG).show();
+                }
+            });
         }).start();
     }
 
