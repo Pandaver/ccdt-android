@@ -98,6 +98,10 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
+        // Asked once; a refusal is the user's to undo in the system's settings.
+        if (Build.VERSION.SDK_INT >= 33 && saved == null
+                && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED)
+            requestPermissions(new String[] {android.Manifest.permission.POST_NOTIFICATIONS}, 0);
         web = new WebView(this);
         // A thin bar along the top while a page loads, as a browser shows, so that loading is not a blank page.
         loading = new android.widget.ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
