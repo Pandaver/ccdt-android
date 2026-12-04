@@ -42,6 +42,8 @@
 
 然后在客户端“设置 → 插件 → CC Desk 推送”里启用，填 appToken 和 UID，在“试跑”里点 RunEnded，手机收到通知就好了。
 
+自己搭了 XPush 推送服务的，也可以不用 WxPusher：填 XPush 的服务地址、Token 和打包时的应用包名，通知就以 CC Desk 应用自己的名义弹出，同一会话的新通知替换旧的。两边都填时两边都推。
+
 ## 其他
 
 - 推送哪些事、标题和正文都在插件设置里改。可用 `{event}` `{session}` `{project}` `{device}` `{duration}` `{tool}` `{error}` `{time}` `{context}` `{quota5h}` `{quotaWeek}`，正文里 `\n` 换行。

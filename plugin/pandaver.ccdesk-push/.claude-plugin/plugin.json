@@ -1,14 +1,17 @@
 {
   "name": "pandaver.ccdesk-push",
   "displayName": "CC Desk 推送",
-  "version": "1.0.0",
-  "description": "经 WxPusher 推送到手机，App 不在后台也能收到；点通知直接在 CC Desk 安卓应用里打开那个会话。",
+  "version": "1.1.0",
+  "description": "经 WxPusher 或自建的 XPush 推送到手机，App 不在后台也能收到；点通知直接在 CC Desk 安卓应用里打开那个会话。",
   "author": { "name": "Pandaver", "url": "https://github.com/Pandaver" },
   "repository": "https://github.com/Pandaver/ccdt-android",
   "userConfig": {
     "app_token": { "type": "string", "title": "appToken", "description": "在 WxPusher 后台建的应用的 appToken，以 AT_ 开头；通知里显示这个应用的名字。", "sensitive": true },
     "uid": { "type": "string", "title": "UID", "description": "订阅了这个应用的你的 UID，以 UID_ 开头；几个用逗号隔开。" },
     "spt": { "type": "string", "title": "SPT", "description": "不建应用时，用 WxPusher App 里极简推送的 SPT，以 SPT_ 开头；填了 appToken 时不用。", "sensitive": true },
+    "xpush_url": { "type": "string", "title": "XPush：服务地址", "description": "用自建的 XPush 服务发系统通知时填，如 https://push.example.com；不用就留空。" },
+    "xpush_token": { "type": "string", "title": "XPush：Token", "description": "XPush 发送用的 Token。", "sensitive": true },
+    "xpush_to": { "type": "string", "title": "XPush：应用包名", "description": "打包 CC Desk 安卓应用时填的包名，通知以它的名义显示。" },
     "scheme": { "type": "string", "title": "应用的 scheme", "description": "打包 CC Desk 安卓应用时填的 scheme，点通知打开 scheme://open。", "default": "ccdesk" },
 
     "push_approval": { "type": "boolean", "title": "推送等待审批", "description": "有操作或计划需要你批准。", "default": true },
@@ -22,7 +25,7 @@
     "push_offline": { "type": "boolean", "title": "推送电脑下线", "description": "一台电脑的最后一条连接离开。", "default": false },
 
     "title": { "type": "string", "title": "标题", "description": "通知上显示的一行，可用 {变量}，见仓库的说明。", "default": "{event}：{session}" },
-    "body": { "type": "string", "title": "正文", "description": "在 WxPusher App 里点开看到的，可用 {变量}，\\n 换行；一行里的变量都没有值时，这一行不发。留空用内置的。" },
+    "body": { "type": "string", "title": "正文", "description": "通知展开后的内容（WxPusher 是在它的 App 里点开看到的），可用 {变量}，\\n 换行；一行里的变量都没有值时，这一行不发。留空用内置的。" },
     "time_zone": { "type": "string", "title": "时区", "description": "{time} 等时间按它显示，如 Asia/Shanghai。", "default": "Asia/Shanghai" }
   }
 }
